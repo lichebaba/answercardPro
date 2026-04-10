@@ -1,102 +1,121 @@
 <template>
   <div class="canvas-wrapper" @click="uiStore.selectQuestion(null)">
 
-    <div class="a4-page" :class="{ 'red-card': cardStore.pageConfig.isRedCard === 1 }">
-      <!-- 密封线 -->
-      <div v-if="cardStore.pageConfig.isSecret === 1" class="seal-line">
-        <span class="seal-text">密封线内请勿作答</span>
-      </div>
+    <!-- 空状态：只显示一页带页眉 -->
+    <template v-if="cardStore.questions.length === 0">
+      <PageView footer-text="第 1-1 页" :is-first="true"
+        :is-secret="cardStore.pageConfig.isSecret === 1"
+        :is-red-card="cardStore.pageConfig.isRedCard === 1"
+      >
+        <template #header><CardHeader /></template>
+        <div class="empty-hint">点击右侧"添加题目"开始设计答题卡</div>
+      </PageView>
+    </template>
 
-      <!-- 内容区（密封线时右移） -->
-      <div class="page-content" :class="{ 'has-seal': cardStore.pageConfig.isSecret === 1 }">
-        <!-- 页眉 -->
-        <CardHeader />
+    <!-- 多页渲染 -->
+    <template v-else>
+      <PageView
+        v-for="page in pages"
+        :key="page.pageKey"
+        :footer-text="page.footerText"
+        :is-first="page.isFirst"
+        :is-secret="cardStore.pageConfig.isSecret === 1"
+        :is-red-card="cardStore.pageConfig.isRedCard === 1"
+        class="page-gap"
+      >
+        <!-- 首页显示页眉 -->
+        <template v-if="page.isFirst" #header>
+          <CardHeader />
+        </template>
 
-        <!-- 题目区域 -->
-        <div class="questions-area">
-          <div v-if="cardStore.questions.length === 0" class="empty-hint">
-            点击右侧"添加题目"开始设计答题卡
-          </div>
-          <QuestionItem
-            v-for="question in cardStore.questions"
-            :key="question.id"
-            :question="question"
-          />
-        </div>
-      </div>
-    </div>
+        <!-- 该页的题目片段 -->
+        <template v-for="slot in page.questionSlots" :key="`${slot.questionId}-${slot.segIndex}`">
+          <!-- 客观题：直接渲染对应分页的 SVG -->
+          <template v-if="slot.type === 'OTQ' && slot.otqPage">
+            <div class="q-slot">
+              <!-- 仅第一片段显示富文本标题和控制区 -->
+              <QuestionItem
+                v-if="slot.isFirst"
+                :question="getQuestion(slot.questionId)!"
+                :show-title-only="false"
+                :otq-page-override="slot.otqPage"
+              />
+              <!-- 续页片段：只渲染 SVG，不显示标题和控制区 -->
+              <SvgOTQ
+                v-else
+                :layout="slot.otqPage"
+                :page-width="svgWidth"
+                :show-frame="false"
+              />
+            </div>
+          </template>
+
+          <!-- 其他题型：整题渲染 -->
+          <template v-else-if="slot.isFirst && slot.type !== 'OTQ'">
+            <div class="q-slot">
+              <QuestionItem :question="getQuestion(slot.questionId)!" />
+            </div>
+          </template>
+        </template>
+      </PageView>
+    </template>
+
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useCardStore } from '@/store/cardStore'
 import { useUiStore } from '@/store/uiStore'
+import { calPages } from '@/utils/calPages'
+import PageView from './PageView.vue'
 import CardHeader from './CardHeader.vue'
 import QuestionItem from './QuestionItem.vue'
+import SvgOTQ from '@/components/svg/SvgOTQ.vue'
+import type { Question } from '@/types'
 
 const cardStore = useCardStore()
 const uiStore = useUiStore()
+
+// 单栏可用宽度 mm
+const svgWidth = computed(() => {
+  const { pageWidth, marginLeft, marginRight } = cardStore.pageConfig
+  return pageWidth > 0 ? pageWidth : (210 - marginLeft - marginRight)
+})
+
+// 全局排版：计算所有页面
+const pages = computed(() => {
+  const { pageWidth, pageHeight, blockCount, marginLeft, marginRight } = cardStore.pageConfig
+  const w = pageWidth > 0 ? pageWidth : (210 - marginLeft - marginRight)
+  const h = pageHeight > 0 ? pageHeight : 297
+  return calPages(cardStore.questions, w, h, blockCount || 1, {
+    verticalOTQ: cardStore.pageConfig.arrayType_OTQ === 1,
+  })
+})
+
+function getQuestion(id: string): Question | undefined {
+  return cardStore.questions.find(q => q.id === id)
+}
 </script>
 
 <style scoped>
 .canvas-wrapper {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   padding: 24px 16px;
+  gap: 24px;   /* 页面之间的间距，模拟纸张边界 */
   min-height: 100%;
 }
 
-.a4-page {
-  width: 794px;
-  min-height: 1123px;
-  background: white;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
-  position: relative;
-  box-sizing: border-box;
-  flex-shrink: 0;
-}
-.a4-page.red-card { outline: 2px solid #f00; }
+.page-gap { /* 已由 gap 控制，保留类名备用 */ }
 
-/* 密封线 */
-.seal-line {
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  width: 28px;
-  border-right: 2px dashed #999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #fafafa;
-  z-index: 1;
-}
-.seal-text {
-  writing-mode: vertical-rl;
-  font-size: 10px;
-  color: #666;
-  letter-spacing: 2px;
-}
-
-.page-content {
-  padding: 20px;
-}
-.page-content.has-seal {
-  padding-left: 48px;
-}
-
-.questions-area { padding-top: 8px; min-height: 200px; }
+.q-slot { margin-bottom: 4px; }
 
 .empty-hint {
   text-align: center;
   color: #c0c4cc;
   padding: 60px 0;
   font-size: 14px;
-}
-
-@media print {
-  .a4-page {
-    width: 210mm;
-    min-height: 297mm;
-    box-shadow: none;
-  }
 }
 </style>

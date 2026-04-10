@@ -20,10 +20,6 @@
             :key="pi"
             class="otq-page-block"
           >
-            <!-- 分页分割线提示 -->
-            <div v-if="pi > 0" class="page-cut-line">
-              <span>── 分页 ──</span>
-            </div>
             <SvgOTQ
               :layout="page"
               :page-width="svgWidth"
@@ -118,27 +114,35 @@ import SvgOTQ from '@/components/svg/SvgOTQ.vue'
 import { calcOTQLayout } from '@/utils/otqLayout'
 import type { Question, BFQQuestion, SAQQuestion, OTQQuestion } from '@/types'
 
-const props = defineProps<{ question: Question }>()
+const props = defineProps<{
+  question: Question
+  otqPageOverride?: import('@/utils/otqLayout').OTQPage  // CardCanvas 传入指定分页
+}>()
 const uiStore = useUiStore()
 const cardStore = useCardStore()
 
 const isSelected = computed(() => uiStore.selectedQuestionId === props.question.id)
 
-// 编排区 SVG 宽度（mm）：A4 内容宽度
+// 编排区 SVG 宽度（mm）
 const svgWidth = computed(() => {
   const { marginLeft, marginRight, pageWidth } = cardStore.pageConfig
-  // A4 单栏时用 A4 宽减边距，多栏时用 pageWidth
   return pageWidth > 0 ? pageWidth : (210 - marginLeft - marginRight)
 })
 
-// 页面可用高度（mm），编排时不分页，给一个足够大的值
-const PAGE_H = 9999
+// 编排区页面可用高度（mm）
+const canvasPageH = computed(() => {
+  const { pageHeight } = cardStore.pageConfig
+  const h = pageHeight > 0 ? pageHeight : 297
+  return h - 76 - 25 - 20
+})
 
-// 客观题 SVG 分页布局
+// 客观题分页布局（若外部传入 override 则只渲染那一页）
 const otqPages = computed(() => {
   if (props.question.type !== 'OTQ') return []
+  if (props.otqPageOverride) return [props.otqPageOverride]
   const q = props.question as OTQQuestion
-  return calcOTQLayout(q.items, q.groupSize, svgWidth.value, PAGE_H, 0)
+  return calcOTQLayout(q.items, q.groupSize, svgWidth.value, canvasPageH.value, 0, canvasPageH.value,
+    cardStore.pageConfig.arrayType_OTQ === 1)
 })
 
 function changeGroupSize(delta: number) {
@@ -181,11 +185,10 @@ function handleDelete() {
 .page-cut-line {
   display: flex;
   align-items: center;
-  justify-content: center;
   color: #f56c6c;
   font-size: 11px;
-  margin: 4px 0;
-  gap: 4px;
+  margin: 6px 0;
+  gap: 6px;
 }
 .page-cut-line::before,
 .page-cut-line::after {
@@ -200,15 +203,16 @@ function handleDelete() {
   top: 0;
   right: 0;
   display: none;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
   background: white;
   border: 1px solid #e4e7ed;
-  border-radius: 4px;
-  padding: 8px 10px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  border-radius: 8px;
+  padding: 6px 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.12);
   z-index: 10;
+  white-space: nowrap;
 }
 .otq-body:hover .otq-controls { display: flex; }
 

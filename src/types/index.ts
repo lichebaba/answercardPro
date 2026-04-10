@@ -69,12 +69,16 @@ export interface OTQItem {
 }
 export interface OTQQuestion extends BaseQuestion {
     type: 'OTQ'
-    otqType: number        // OTQType
-    startNum: number       // 起始题号
-    count: number          // 题目数量
-    optionCount: number    // 选项数（判断题固定2）
-    groupSize: number      // 每行题数
+    otqType: number
+    startNum: number
+    count: number
+    optionCount: number
+    groupSize: number
     items: OTQItem[]
+    // 弹窗表单字段直接存储，修改时原样回显
+    sectionLabel: string
+    questionName: string
+    segments: Array<{ from: number; to: number; score: number; opCount: number }>
 }
 
 // ─── 填空题 ───────────────────────────────────────────────

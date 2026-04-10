@@ -24,13 +24,14 @@ export const A4 = {
 export const OTQ = {
     gridW: 7,          // 每格宽 mm
     gridH: 5,          // 每格高 mm
-    ormW: 4,           // OMR 圆圈宽
-    ormH: 2.5,         // OMR 圆圈高
-    paddingTop: 3,     // 题目区上边距
+    ormW: 5,           // 选项框宽 mm（长方形）
+    ormH: 3,           // 选项框高 mm（长方形）
+    ormR: 0.5,         // 圆角半径 mm
+    paddingTop: 3,
     paddingBottom: 2.5,
-    paddingLeft: 2,    // 题号左边距
-    frameOffset: 8.5,  // 外框偏移
-    titleOffset: 8,    // 标题偏移
+    paddingLeft: 2,
+    frameOffset: 8.5,
+    titleOffset: 8,
     CHOICE: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'],
     JUDGE: ['T', 'F'],
 }

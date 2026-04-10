@@ -123,12 +123,20 @@ const form = reactive({
 // 初始化 items
 syncItems()
 
-watch(() => uiStore.modal.type, (type) => {
-  if (type === 'otq') {
+watch(() => uiStore.modal, (modal) => {
+  if (modal.type !== 'otq') return
+  const editId = modal.editId
+  if (editId) {
+    // 编辑模式：从 store 读取已有题目数据回填
+    const existing = cardStore.questions.find(q => q.id === editId) as OTQQuestion | undefined
+    if (existing) {
+      loadFromQuestion(existing)
+    }
+  } else {
     resetForm()
-    visible.value = true
   }
-})
+  visible.value = true
+}, { deep: true })
 watch(visible, (v) => { if (!v) uiStore.closeModal() })
 
 function resetForm() {
@@ -137,6 +145,17 @@ function resetForm() {
   form.otqType = 1
   form.segments = [{ from: 1, to: 10, score: 1, opCount: 4 }]
   syncItems()
+}
+
+/** 从已有题目数据回填表单（直接读存储的字段，无需反推） */
+function loadFromQuestion(q: OTQQuestion) {
+  form.otqType = q.otqType
+  form.sectionLabel = q.sectionLabel ?? '一'
+  form.questionName = q.questionName ?? '选择题'
+  form.segments = q.segments?.length
+    ? q.segments.map(s => ({ ...s }))
+    : [{ from: q.startNum, to: q.startNum + q.count - 1, score: q.items[0]?.score ?? 1, opCount: q.optionCount }]
+  form.items = q.items.map(it => ({ qNum: it.qNum, score: it.score, opCount: it.opCount }))
 }
 
 function switchType(type: number) {
@@ -187,28 +206,42 @@ function handleSubmit() {
 
   const totalScore = items.reduce((s, i) => s + i.score, 0)
   const startNum = items[0]?.qNum ?? 1
+  const editId = uiStore.modal.editId
 
-  // 默认富文本标题：「客观题（X分）」
-  const defaultTitle = `<p>${form.questionName}（${totalScore}分）</p>`
+  if (editId) {
+    cardStore.updateQuestion(editId, {
+      otqType: form.otqType,
+      startNum,
+      count: items.length,
+      optionCount: form.otqType === 0 ? 2 : (form.segments[0]?.opCount ?? 4),
+      items,
+      totalScore,
+      sectionLabel: form.sectionLabel,
+      questionName: form.questionName,
+      segments: form.segments.map(s => ({ ...s })),
+    } as any)
+  } else {
+    const defaultTitle = `<p>${form.questionName}（${totalScore}分）</p>`
+    const question: OTQQuestion = {
+      id: nanoid(),
+      type: 'OTQ',
+      index: cardStore.questions.length,
+      title: defaultTitle,
+      richText: [],
+      totalScore,
+      otqType: form.otqType,
+      startNum,
+      count: items.length,
+      optionCount: form.otqType === 0 ? 2 : (form.segments[0]?.opCount ?? 4),
+      groupSize: 5,
+      items,
+      sectionLabel: form.sectionLabel,
+      questionName: form.questionName,
+      segments: form.segments.map(s => ({ ...s })),
+    }
+    cardStore.addQuestion(question)
+  }
 
-  const question: OTQQuestion = {
-    id: nanoid(),
-    type: 'OTQ',
-    index: cardStore.questions.length,
-    title: defaultTitle,
-    richText: [],
-    totalScore,
-    otqType: form.otqType,
-    startNum,
-    count: items.length,
-    optionCount: form.otqType === 0 ? 2 : (form.segments[0]?.opCount ?? 4),
-    groupSize: 5,
-    items,
-    sectionLabel: form.sectionLabel,
-    questionName: form.questionName,
-  } as any
-
-  cardStore.addQuestion(question)
   visible.value = false
 }
 </script>

@@ -1,6 +1,6 @@
 /**
  * 客观题 SVG 布局计算
- * 对齐原始工程 otqCalc.js 的核心逻辑
+ * 对齐原始工程 otqCalc.js，支持横向/竖向两种排列模式
  * 单位：mm
  */
 import { OTQ } from './svgConstants'
@@ -8,84 +8,91 @@ import type { OTQItem } from '@/types'
 
 export interface OTQGroup {
     items: OTQItem[]
-    x: number   // 组起始 x (mm)
-    y: number   // 组起始 y (mm)
+    x: number
+    y: number
 }
 
 export interface OTQPage {
     groups: OTQGroup[]
-    height: number  // 本页客观题总高度 (mm)
+    height: number
+    titleH: number
+    vertical: boolean   // 是否竖向排列
 }
 
-/**
- * 计算单列（一组）的宽度
- * 宽 = (选项数+1) × gridW，+1 是题号列
- */
-function colWidth(opCount: number): number {
-    return (opCount + 1) * OTQ.gridW
+export interface OTQLayoutResult {
+    pages: OTQPage[]
+    remainH: number
 }
 
-/**
- * 计算一组的高度 = groupSize × gridH
- */
-function colHeight(groupSize: number): number {
-    return groupSize * OTQ.gridH
-}
+const GRID_W = OTQ.gridW
+const GRID_H = OTQ.gridH
+const PAD_TOP = OTQ.paddingTop
+const PAD_BOT = OTQ.paddingBottom
+const ROW_GAP = GRID_H * 2
 
 /**
- * 将所有题目按 groupSize 分组，计算每组在页面上的 x/y 坐标
- * 超出页面宽度换行，超出页面高度分页
- *
- * @param items      所有题目
- * @param groupSize  每组题数
- * @param pageWidth  可用宽度 mm（已减去左右边距）
- * @param pageHeight 可用高度 mm（已减去页眉页脚）
- * @param titleH     标题富文本高度 mm
+ * 横向：列宽 = (选项数+1)×gridW，列高 = groupSize×gridH
+ * 竖向：列宽 = groupSize×gridW，列高 = (选项数+1)×gridH
  */
+function colDim(maxOp: number, groupLen: number, vertical: boolean) {
+    if (vertical) {
+        return { w: groupLen * GRID_W, h: (maxOp + 1) * GRID_H }
+    }
+    return { w: (maxOp + 1) * GRID_W, h: groupLen * GRID_H }
+}
+
 export function calcOTQLayout(
     items: OTQItem[],
     groupSize: number,
     pageWidth: number,
-    pageHeight: number,
+    surplusH: number,
     titleH: number,
-): OTQPage[] {
+    fullPageH: number,
+    vertical = false,
+): OTQLayoutResult {
     const pages: OTQPage[] = []
     let currentGroups: OTQGroup[] = []
 
-    // 当前行/页状态
+    let remainH = surplusH - titleH - PAD_TOP
     let curX = 0
-    let curY = titleH + OTQ.paddingTop
-    let rowH = 0                          // 当前行最大高度
-    let remainH = pageHeight - curY       // 当前页剩余高度
+    let curY = titleH + PAD_TOP
+    let rowH = 0
+    let isFirstPage = true
 
-    // 按 groupSize 切组
     const groups: OTQItem[][] = []
     for (let i = 0; i < items.length; i += groupSize) {
         groups.push(items.slice(i, i + groupSize))
     }
 
-    for (const group of groups) {
+    for (let gi = 0; gi < groups.length; gi++) {
+        const group = groups[gi]
         const maxOp = Math.max(...group.map(it => it.opCount))
-        const gW = colWidth(maxOp)
-        const gH = colHeight(group.length)
+        const { w: gW, h: gH } = colDim(maxOp, group.length, vertical)
 
         // 当前行放不下 → 换行
         if (curX + gW > pageWidth && curX > 0) {
-            curY += rowH + OTQ.gridH   // 行间距一个 gridH
+            curY += rowH + ROW_GAP
+            remainH -= rowH + ROW_GAP
             curX = 0
-            remainH -= rowH + OTQ.gridH
             rowH = 0
         }
 
         // 当前页放不下 → 分页
-        if (remainH < gH + OTQ.paddingBottom) {
-            // 保存当前页
-            pages.push({ groups: currentGroups, height: curY + rowH + OTQ.paddingBottom })
+        if (remainH < gH + PAD_BOT) {
+            if (gi === 0) {
+                pages.push({ groups: [], height: 0, titleH: isFirstPage ? titleH : 0, vertical })
+                isFirstPage = false
+                remainH = fullPageH - PAD_TOP
+                curX = 0; curY = PAD_TOP; rowH = 0
+                gi--
+                continue
+            }
+            const pageH = curY + rowH + PAD_BOT
+            pages.push({ groups: currentGroups, height: pageH, titleH: isFirstPage ? titleH : 0, vertical })
             currentGroups = []
-            curX = 0
-            curY = OTQ.paddingTop
-            rowH = 0
-            remainH = pageHeight - OTQ.paddingTop
+            isFirstPage = false
+            remainH = fullPageH - PAD_TOP
+            curX = 0; curY = PAD_TOP; rowH = 0
         }
 
         currentGroups.push({ items: group, x: curX, y: curY })
@@ -93,10 +100,9 @@ export function calcOTQLayout(
         if (gH > rowH) rowH = gH
     }
 
-    // 最后一页
-    if (currentGroups.length > 0 || pages.length === 0) {
-        pages.push({ groups: currentGroups, height: curY + rowH + OTQ.paddingBottom })
-    }
+    const lastPageH = curY + rowH + PAD_BOT
+    pages.push({ groups: currentGroups, height: lastPageH, titleH: isFirstPage ? titleH : 0, vertical })
+    remainH -= rowH + PAD_BOT
 
-    return pages
+    return { pages, remainH }
 }
