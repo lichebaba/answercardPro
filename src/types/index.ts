@@ -1,0 +1,162 @@
+import type { QuestionTypeValue } from '@/constants/questionTypes'
+import type { PageSizeValue } from '@/constants/cardStyle'
+
+// ─── 富文本 ───────────────────────────────────────────────
+export interface RichText {
+    key: string
+    content: string      // HTML 字符串（Quill delta 或 innerHTML）
+    height: number       // 渲染高度 mm
+}
+
+// ─── 页面配置 ─────────────────────────────────────────────
+export interface PageConfig {
+    pageSize: PageSizeValue        // 'A3' | 'A4'
+    blockCount: 1 | 2 | 3         // 栏数
+    isScorePoint: 0 | 1 | 2       // 0=线上阅卷 1=打分框 2=手写
+    isSecret: 0 | 1               // 密封线
+    printType: 1 | 2              // 1=单面 2=双面（密封线时有效）
+    isBlock: 0 | 1                // 是否显示页面边框
+    isPageQRcode: 0 | 1           // 每页二维码
+    eachMark: 0 | 1               // 填空题每空打分
+    isPartition: 0 | 1            // 分区答题卡
+    isRedCard: 0 | 1              // 红色答题卡
+    arrayType_OTQ: 0 | 1          // 客观题竖向排列
+    regularMark: 0 | 1            // 打分规范标记
+    isShowTitle: 0 | 1            // 显示题目标题
+    isCode: 0 | 1                 // 显示二维码
+    isAbPaper: 0 | 1              // AB卷（从 header 移入，属于页面级配置）
+    // 计算后的页面尺寸（mm），由 getPageSize 自动填充
+    pageWidth: number
+    pageHeight: number
+    marginLeft: number
+    marginRight: number
+    marginMiddle?: number
+}
+
+// ─── 学生信息字段 ID ──────────────────────────────────────
+// 1=考号 2=姓名 3=学校 4=班级 5=考场 6=座号 7=任课老师
+export type StudentInfoId = 1 | 2 | 3 | 4 | 5 | 6 | 7
+
+// ─── 页眉配置 ─────────────────────────────────────────────
+export interface CardHeader {
+    title: string                        // 答题卡标题（可富文本）
+    schNumCount: number                  // 考号位数
+    schNumType: 1 | 2 | 3               // 1=填涂区 2=条形码 3=手写
+    isNoteExist: 0 | 1                   // 显示注意事项
+    isCustomHeader: 0 | 1               // 自定义页眉
+    isPaperKaohao: 0 | 1                // 每页填写考号
+    headerTitle: Array<{ text: string }> // 注意事项条目
+    studentInfos: StudentInfoId[]        // 显示的学生信息字段（有序）
+}
+
+// ─── 题目基类 ─────────────────────────────────────────────
+export interface BaseQuestion {
+    id: string
+    type: QuestionTypeValue
+    index: number                  // 在题目列表中的顺序（0-based）
+    title: string                  // 题目标题富文本 HTML
+    richText: RichText[]           // 题目内容富文本块列表
+    totalScore: number             // 该题总分
+}
+
+// ─── 客观题 ───────────────────────────────────────────────
+export interface OTQItem {
+    qNum: number       // 题号
+    opCount: number    // 选项数
+    type: number       // OTQType: 0=判断 1=单选 2=多选
+    score: number      // 每题分值
+    shaoXuan?: number  // 少选得分（多选题）
+}
+export interface OTQQuestion extends BaseQuestion {
+    type: 'OTQ'
+    otqType: number        // OTQType
+    startNum: number       // 起始题号
+    count: number          // 题目数量
+    optionCount: number    // 选项数（判断题固定2）
+    groupSize: number      // 每行题数
+    items: OTQItem[]
+}
+
+// ─── 填空题 ───────────────────────────────────────────────
+export interface BFQItem {
+    qNum: number
+    vacate: number   // 每题空格数
+    score: number    // 每空分值
+}
+export interface BFQQuestion extends BaseQuestion {
+    type: 'BFQ'
+    startNum: number
+    count: number
+    vacate: number        // 默认每题空格数
+    blanksPerRow: number  // 每行空格数（短填空）
+    bfqType: 1 | 2        // 1=短填空 2=长填空
+    items: BFQItem[]
+}
+
+// ─── 解答题 ───────────────────────────────────────────────
+export interface SAQItem {
+    qNum: number
+    lines: number       // 答题行数
+    lineHeight: number  // 行高 mm
+    score: number
+    showLine: 0 | 1     // 是否显示横线
+}
+export interface SAQQuestion extends BaseQuestion {
+    type: 'SAQ'
+    startNum: number
+    count: number
+    items: SAQItem[]
+}
+
+// ─── 语文作文 ─────────────────────────────────────────────
+export interface CPQQuestion extends BaseQuestion {
+    type: 'CPQ'
+    rows: number   // 行数
+    cols: number   // 列数（格子数）
+    score: number
+}
+
+// ─── 英语作文 ─────────────────────────────────────────────
+export interface ECPQQuestion extends BaseQuestion {
+    type: 'ECPQ'
+    rows: number   // 行数
+    score: number
+}
+
+// ─── 选做题 ───────────────────────────────────────────────
+export interface OPQQuestion extends BaseQuestion {
+    type: 'OPQ'
+    score: number
+}
+
+// ─── 非作答区 ─────────────────────────────────────────────
+export interface AUAQuestion extends BaseQuestion {
+    type: 'AUA'
+    areaHeight: number  // 区域高度 mm（避免与 BaseQuestion 混淆）
+}
+
+export type Question =
+    | OTQQuestion
+    | BFQQuestion
+    | SAQQuestion
+    | CPQQuestion
+    | ECPQQuestion
+    | OPQQuestion
+    | AUAQuestion
+
+// ─── 分区 ─────────────────────────────────────────────────
+export interface Partition {
+    id: string
+    title: string
+    startIndex: number  // 分区起始题目 index
+    endIndex: number    // 分区结束题目 index
+}
+
+// ─── 完整答题卡数据（用于保存/加载） ─────────────────────
+export interface AnswerSheetData {
+    id: string | null
+    pageConfig: PageConfig
+    header: CardHeader
+    questions: Question[]
+    partitions: Partition[]
+}

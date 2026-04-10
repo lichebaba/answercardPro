@@ -1,0 +1,26 @@
+{
+    "name": "answer-sheet-designer",
+    "version": "1.0.0",
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "vue-tsc && vite build",
+        "preview": "vite preview"
+    },
+    "dependencies": {
+        "@element-plus/icons-vue": "^2.3.1",
+        "@vueup/vue-quill": "^1.2.0",
+        "element-plus": "^2.7.0",
+        "lodash-es": "^4.17.21",
+        "pinia": "^2.1.7",
+        "vue": "^3.4.0",
+        "vue-router": "^4.6.4"
+    },
+    "devDependencies": {
+        "@types/lodash-es": "^4.17.12",
+        "@vitejs/plugin-vue": "^5.0.0",
+        "typescript": "^5.5.3",
+        "vite": "^5.4.0",
+        "vue-tsc": "^2.0.0"
+    }
+}
