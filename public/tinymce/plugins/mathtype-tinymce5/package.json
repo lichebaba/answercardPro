@@ -1,0 +1,85 @@
+{
+  "_from": "@wiris/mathtype-tinymce5",
+  "_id": "@wiris/mathtype-tinymce5@7.27.0",
+  "_inBundle": false,
+  "_integrity": "sha512-XGBgeLvIkb/ZywldVtUbXhBkTDZgCtcpMe0wpE6wwdDlpvFaxLsDvzPBZjNpBd7UD2HnQolg5DlZ+zHgSCkCOA==",
+  "_location": "/@wiris/mathtype-tinymce5",
+  "_phantomChildren": {},
+  "_requested": {
+    "type": "tag",
+    "registry": true,
+    "raw": "@wiris/mathtype-tinymce5",
+    "name": "@wiris/mathtype-tinymce5",
+    "escapedName": "@wiris%2fmathtype-tinymce5",
+    "scope": "@wiris",
+    "rawSpec": "",
+    "saveSpec": null,
+    "fetchSpec": "latest"
+  },
+  "_requiredBy": [
+    "#USER",
+    "/"
+  ],
+  "_resolved": "https://registry.npmjs.org/@wiris/mathtype-tinymce5/-/mathtype-tinymce5-7.27.0.tgz",
+  "_shasum": "da63cf94cb3db6591319d216b1c2dc0fd4886a65",
+  "_spec": "@wiris/mathtype-tinymce5",
+  "_where": "/Users/bool/yf-projects/yf-exam-standar/yf-exam-vue",
+  "author": {
+    "name": "WIRIS Team",
+    "url": "http://www.wiris.com"
+  },
+  "bugs": {
+    "email": "support@wiris.com"
+  },
+  "bundleDependencies": false,
+  "dependencies": {
+    "@wiris/mathtype-html-integration-devkit": "1.6.0"
+  },
+  "deprecated": false,
+  "description": "MathType Web for TinyMCE5 editor",
+  "devDependencies": {
+    "@babel/core": "^7.14.0",
+    "@babel/preset-env": "^7.14.0",
+    "babel-loader": "^8.2.2",
+    "css-loader": "^5.2.4",
+    "raw-loader": "^4.0.2",
+    "shx": "^0.3.3",
+    "style-loader": "^2.0.0",
+    "terser-webpack-plugin": "^5.1.1",
+    "url-loader": "^4.1.1",
+    "webpack": "^5.44.0",
+    "webpack-cli": "^4.6.0"
+  },
+  "gitHead": "73a6520293f0681c189704cd9af64a2f223a1228",
+  "homepage": "https://www.wiris.com/",
+  "keywords": [
+    "chem",
+    "chemistry",
+    "chemtype",
+    "editor",
+    "equation",
+    "latex",
+    "math",
+    "mathml",
+    "maths",
+    "mathtype",
+    "tinymce",
+    "tinymce5",
+    "wiris"
+  ],
+  "license": "MIT",
+  "main": "plugin.min.js",
+  "name": "@wiris/mathtype-tinymce5",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wiris/html-integrations/tree/stable/packages/mathtype-tinymce5"
+  },
+  "scripts": {
+    "build": "webpack --mode production",
+    "build-dev": "webpack --mode development",
+    "clean": "shx rm -f plugin.min.js",
+    "compile": "node ../../scripts/services/compile editor_plugin.src.js ",
+    "prepack": "npm install && npm run compile -- npm"
+  },
+  "version": "7.27.0"
+}

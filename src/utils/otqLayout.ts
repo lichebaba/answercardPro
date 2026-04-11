@@ -26,9 +26,10 @@ export interface OTQLayoutResult {
 
 const GRID_W = OTQ.gridW
 const GRID_H = OTQ.gridH
-const PAD_TOP = OTQ.paddingTop
+const PAD_TOP = 2
 const PAD_BOT = OTQ.paddingBottom
-const ROW_GAP = GRID_H * 2
+const ROW_GAP = GRID_H  // 行间距一个 gridH（原来是两个）   // 大行间距
+const COL_GAP = GRID_W * 1.5 // 竖向模式组间距（列间距）
 
 /**
  * 横向：列宽 = (选项数+1)×gridW，列高 = groupSize×gridH
@@ -69,17 +70,20 @@ export function calcOTQLayout(
         const maxOp = Math.max(...group.map(it => it.opCount))
         const { w: gW, h: gH } = colDim(maxOp, group.length, vertical)
 
-        // 当前行放不下 → 换行
-        if (curX + gW > pageWidth && curX > 0) {
+        // 当前行放不下 → 先换行
+        const nextX = curX + (vertical && curX > 0 ? COL_GAP : 0)
+        if (nextX + gW > pageWidth && curX > 0) {
+            // 换行：扣除当前行高度
             curY += rowH + ROW_GAP
             remainH -= rowH + ROW_GAP
             curX = 0
             rowH = 0
         }
 
-        // 当前页放不下 → 分页
+        // 换行后（或首组）判断当前页是否放得下
         if (remainH < gH + PAD_BOT) {
             if (gi === 0) {
+                // 第一组放不下，整题移到下一页
                 pages.push({ groups: [], height: 0, titleH: isFirstPage ? titleH : 0, vertical })
                 isFirstPage = false
                 remainH = fullPageH - PAD_TOP
@@ -87,16 +91,18 @@ export function calcOTQLayout(
                 gi--
                 continue
             }
+            // 保存当前页（高度 = 当前 curY + 当前行高 + 底部间距）
             const pageH = curY + rowH + PAD_BOT
             pages.push({ groups: currentGroups, height: pageH, titleH: isFirstPage ? titleH : 0, vertical })
             currentGroups = []
             isFirstPage = false
+            // 新页重置
             remainH = fullPageH - PAD_TOP
             curX = 0; curY = PAD_TOP; rowH = 0
         }
 
         currentGroups.push({ items: group, x: curX, y: curY })
-        curX += gW
+        curX += vertical ? gW + COL_GAP : gW
         if (gH > rowH) rowH = gH
     }
 

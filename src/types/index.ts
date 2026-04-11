@@ -84,16 +84,21 @@ export interface OTQQuestion extends BaseQuestion {
 // ─── 填空题 ───────────────────────────────────────────────
 export interface BFQItem {
     qNum: number
-    vacate: number   // 每题空格数
-    score: number    // 每空分值
+    vacate: number      // 该题空格数
+    score: number       // 每空分值
+    richText?: string   // 该题富文本内容（小题题干）
 }
 export interface BFQQuestion extends BaseQuestion {
     type: 'BFQ'
     startNum: number
     count: number
-    vacate: number        // 默认每题空格数
-    blanksPerRow: number  // 每行空格数（短填空）
-    bfqType: 1 | 2        // 1=短填空 2=长填空
+    bfqType: 1 | 2      // 1=短填空 2=长填空
+    blanksPerRow: number // 每行展示空数
+    showScore: boolean   // 小题显示分数
+    isAddition: boolean  // 附加题
+    sectionLabel: string
+    questionName: string
+    segments: Array<{ from: number; to: number; score: number; vacate: number }>
     items: BFQItem[]
 }
 

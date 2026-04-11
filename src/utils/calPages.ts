@@ -106,42 +106,38 @@ export function calPages(
                 const otq = q as OTQQuestion
                 const th = titleH(otq.title)
 
-                // 调用布局计算，传入当前剩余高度（跨题共享）
                 const result = calcOTQLayout(
                     otq.items, otq.groupSize, pageWidth,
                     surplusHeight, th, fullPageH,
                     options.verticalOTQ,
                 )
 
-                result.pages.forEach((page, idx) => {
-                    if (idx === 0 && page.groups.length === 0) {
-                        newPage()
-                        const r2 = calcOTQLayout(
-                            otq.items, otq.groupSize, pageWidth,
-                            surplusHeight, th, fullPageH,
-                            options.verticalOTQ,
-                        )
-                        r2.pages.forEach((p2, i2) => {
-                            if (i2 > 0) newPage()
-                            currentSlots.push({
-                                questionId: q.id, type: 'OTQ',
-                                otqPage: p2, segIndex: i2, isFirst: i2 === 0,
-                            })
+                // 第一页是空占位（整题放不下，需要先换页）
+                if (result.pages[0]?.groups.length === 0) {
+                    newPage()
+                    // 换页后重新计算
+                    const r2 = calcOTQLayout(
+                        otq.items, otq.groupSize, pageWidth,
+                        surplusHeight, th, fullPageH,
+                        options.verticalOTQ,
+                    )
+                    r2.pages.forEach((p2, i2) => {
+                        if (i2 > 0) newPage()
+                        currentSlots.push({
+                            questionId: q.id, type: 'OTQ',
+                            otqPage: p2, segIndex: i2, isFirst: i2 === 0,
                         })
-                        surplusHeight = r2.remainH
-                        return
-                    }
-
-                    if (idx > 0) newPage()
-
-                    currentSlots.push({
-                        questionId: q.id, type: 'OTQ',
-                        otqPage: page, segIndex: idx, isFirst: idx === 0,
                     })
-                })
-
-                // 更新剩余高度（最后一页消耗后的值）
-                if (result.pages[0]?.groups.length !== 0) {
+                    surplusHeight = r2.remainH
+                } else {
+                    // 正常情况：逐页分配
+                    result.pages.forEach((page, idx) => {
+                        if (idx > 0) newPage()
+                        currentSlots.push({
+                            questionId: q.id, type: 'OTQ',
+                            otqPage: page, segIndex: idx, isFirst: idx === 0,
+                        })
+                    })
                     surplusHeight = result.remainH
                 }
                 break

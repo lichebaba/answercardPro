@@ -43,18 +43,7 @@
 
       <!-- 填空题 -->
       <template v-else-if="question.type === 'BFQ'">
-        <div class="other-body">
-          <div class="bfq-preview">
-            <span v-for="item in (question as BFQQuestion).items" :key="item.qNum">
-              {{ item.qNum }}.
-              <span v-for="v in item.vacate" :key="v" class="blank-line"></span>
-            </span>
-          </div>
-          <div class="hover-actions" @click.stop>
-            <el-button size="small" type="primary" plain @click.stop="handleEdit">修改</el-button>
-            <el-button size="small" type="danger" plain @click.stop="handleDelete">删除</el-button>
-          </div>
-        </div>
+        <BFQItem :question="(question as BFQQuestion)" />
       </template>
 
       <!-- 解答题 -->
@@ -111,6 +100,7 @@ import { useUiStore } from '@/store/uiStore'
 import { useCardStore } from '@/store/cardStore'
 import RichTitleEditor from './RichTitleEditor.vue'
 import SvgOTQ from '@/components/svg/SvgOTQ.vue'
+import BFQItem from './BFQItem.vue'
 import { calcOTQLayout } from '@/utils/otqLayout'
 import type { Question, BFQQuestion, SAQQuestion, OTQQuestion } from '@/types'
 
@@ -169,14 +159,16 @@ function handleDelete() {
   border-radius: 4px;
   margin-bottom: 8px;
   position: relative;
+  overflow: visible;
 }
 .question-item:hover { border-color: #409eff; }
 .question-item.selected { border-color: #409eff; }
-.question-content { padding: 8px; }
+.question-content { padding: 0; }
 
 /* 客观题布局 */
 .otq-body {
   position: relative;
+  padding: 4px 8px 8px 8px;
 }
 .otq-page-block {
   width: 100%;
