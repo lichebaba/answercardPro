@@ -29,34 +29,32 @@
         </template>
 
         <!-- 该页的题目片段 -->
-        <template v-for="slot in page.questionSlots" :key="`${slot.questionId}-${slot.segIndex}`">
-          <!-- 客观题：直接渲染对应分页的 SVG -->
-          <template v-if="slot.type === 'OTQ' && slot.otqPage">
-            <div class="q-slot">
-              <!-- 仅第一片段显示富文本标题和控制区 -->
-              <QuestionItem
-                v-if="slot.isFirst"
-                :question="getQuestion(slot.questionId)!"
-                :show-title-only="false"
-                :otq-page-override="slot.otqPage"
-              />
-              <!-- 续页片段：只渲染 SVG，不显示标题和控制区 -->
-              <SvgOTQ
-                v-else
-                :layout="slot.otqPage"
-                :page-width="svgWidth"
-                :show-frame="false"
-              />
-            </div>
+        <ul class="list-group">
+          <template v-for="slot in page.questionSlots" :key="`${slot.questionId}-${slot.segIndex}`">
+            <!-- 客观题 -->
+            <template v-if="slot.type === 'OTQ' && slot.otqPage">
+              <li class="list-group-item">
+                <QuestionItem
+                  v-if="slot.isFirst"
+                  :question="getQuestion(slot.questionId)!"
+                  :otq-page-override="slot.otqPage"
+                />
+                <SvgOTQ
+                  v-else
+                  :layout="slot.otqPage"
+                  :page-width="svgWidth"
+                  :show-frame="false"
+                />
+              </li>
+            </template>
+            <!-- 其他题型 -->
+            <template v-else-if="slot.isFirst && slot.type !== 'OTQ'">
+              <li class="list-group-item">
+                <QuestionItem :question="getQuestion(slot.questionId)!" />
+              </li>
+            </template>
           </template>
-
-          <!-- 其他题型：整题渲染 -->
-          <template v-else-if="slot.isFirst && slot.type !== 'OTQ'">
-            <div class="q-slot">
-              <QuestionItem :question="getQuestion(slot.questionId)!" />
-            </div>
-          </template>
-        </template>
+        </ul>
       </PageView>
     </template>
 
@@ -104,13 +102,22 @@ function getQuestion(id: string): Question | undefined {
   flex-direction: column;
   align-items: center;
   padding: 24px 16px;
-  gap: 24px;   /* 页面之间的间距，模拟纸张边界 */
+  gap: 24px;
   min-height: 100%;
 }
 
-.page-gap { /* 已由 gap 控制，保留类名备用 */ }
-
-.q-slot { margin-bottom: 4px; }
+/* 对齐原始工程 list-group 样式 */
+.list-group {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.list-group-item {
+  padding: 0;
+  margin-bottom: 4px;
+  border: none;
+  background: transparent;
+}
 
 .empty-hint {
   text-align: center;

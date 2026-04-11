@@ -164,7 +164,7 @@ function onNoteChange(val: boolean) {
 }
 
 function openModal(type: ModalType) {
-  uiStore.openModal({ type })
+  uiStore.openModal({ type, nextStartNum: cardStore.nextStartNum })
 }
 
 function handlePreview() {

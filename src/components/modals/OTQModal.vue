@@ -133,17 +133,17 @@ watch(() => uiStore.modal, (modal) => {
       loadFromQuestion(existing)
     }
   } else {
-    resetForm()
+    resetForm(modal.nextStartNum ?? 1)
   }
   visible.value = true
 }, { deep: true })
 watch(visible, (v) => { if (!v) uiStore.closeModal() })
 
-function resetForm() {
+function resetForm(startNum = 1) {
   form.sectionLabel = '一'
   form.questionName = '选择题'
   form.otqType = 1
-  form.segments = [{ from: 1, to: 10, score: 1, opCount: 4 }]
+  form.segments = [{ from: startNum, to: startNum + 9, score: 1, opCount: 4 }]
   syncItems()
 }
 

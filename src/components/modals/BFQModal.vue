@@ -111,21 +111,21 @@ watch(() => uiStore.modal, (modal) => {
     const existing = cardStore.questions.find(q => q.id === modal.editId) as BFQQuestion | undefined
     if (existing) loadFromQuestion(existing)
   } else {
-    resetForm()
+    resetForm(modal.nextStartNum ?? 1)
   }
   visible.value = true
 }, { deep: true })
 
 watch(visible, (v) => { if (!v) uiStore.closeModal() })
 
-function resetForm() {
+function resetForm(startNum = 1) {
   form.sectionLabel = '二'
   form.questionName = '填空题'
   form.isAddition = false
   form.bfqType = 1
   form.blanksPerRow = 4
   form.showScore = false
-  form.segments = [{ from: 1, to: 20, score: 2, vacate: 1 }]
+  form.segments = [{ from: startNum, to: startNum + 19, score: 2, vacate: 1 }]
   syncItems()
 }
 

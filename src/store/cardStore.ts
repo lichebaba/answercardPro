@@ -83,6 +83,20 @@ export const useCardStore = defineStore('card', () => {
         questions.value.reduce((sum, q) => sum + (q.totalScore || 0), 0)
     )
 
+    /** 下一道题的起始题号 = 当前所有题目最后一个题号 + 1 */
+    const nextStartNum = computed(() => {
+        let max = 0
+        for (const q of questions.value) {
+            const items = (q as any).items
+            if (items?.length) {
+                const last = items[items.length - 1]
+                const num = last?.qNum ?? 0
+                if (num > max) max = num
+            }
+        }
+        return max + 1
+    })
+
     const layoutDesc = computed(() => ({
         sizeLabel: pageConfig.value.pageSize === 'A4' ? 'A4/B5纸' : 'A3/B4/8K纸',
         colLabel: ({ 1: '一栏', 2: '两栏', 3: '三栏' } as Record<number, string>)[pageConfig.value.blockCount] ?? '两栏',
@@ -159,6 +173,65 @@ export const useCardStore = defineStore('card', () => {
         persist()
     }
 
+    /**
+     * 从接口数据加载答题卡（做字段适配）
+     * 对齐原始工程 editCard / fetchZujuanPaper 的数据格式
+     */
+    function loadFromApi(data: import('@/types').ApiAnswerSheetData) {
+        // ID：接口用 _id
+        cardId.value = data._id ?? data.id ?? null
+
+        // pageConfig：直接合并，接口字段和本地字段一致
+        if (data.pageConfig) updatePageConfig(data.pageConfig as PageConfig)
+
+        // header：直接合并
+        if (data.header) header.value = { ...DEFAULT_HEADER, ...data.header } as CardHeader
+
+        // questions：做字段适配
+        if (data.questions) {
+            questions.value = data.questions.map((q: any, i: number) => {
+                const base = {
+                    id: q.id ?? q._id ?? String(i),
+                    index: q.index ?? i,
+                    type: q.type,
+                    // 接口用 richText[].richTextContent 数组，转为我们的 content 字符串
+                    title: q.title ?? extractRichTextTitle(q.richText),
+                    richText: adaptRichText(q.richText),
+                    // 接口用 score，我们用 totalScore
+                    totalScore: q.totalScore ?? q.score ?? 0,
+                    score: q.score,
+                    isShowScore: q.isShowScore,
+                    questionInfo: q.questionInfo,
+                }
+                // 各题型特有字段直接透传
+                return { ...q, ...base } as any
+            })
+        }
+
+        if (data.partitions) partitions.value = data.partitions
+        persist()
+    }
+
+    /** 将接口 richText 数组转为本地格式 */
+    function adaptRichText(richText: any[]): import('@/types').RichText[] {
+        if (!richText?.length) return []
+        return richText.map((rt: any) => ({
+            key: rt.key ?? '0',
+            // richTextContent 是行数组，合并成一个 HTML 字符串
+            content: rt.content ?? (rt.richTextContent ?? []).map((c: any) => c.content ?? '').join(''),
+            height: rt.richTextHeight ?? rt.height ?? 0,
+        }))
+    }
+
+    /** 从 richText 提取标题文本（兼容接口格式） */
+    function extractRichTextTitle(richText: any[]): string {
+        if (!richText?.length) return ''
+        const first = richText[0]
+        if (first?.content) return first.content
+        // 原始工程格式：richTextContent[0].content
+        return (first?.richTextContent?.[0]?.content) ?? ''
+    }
+
     /** 导出当前答题卡数据 */
     function exportData(): AnswerSheetData {
         return {
@@ -172,9 +245,9 @@ export const useCardStore = defineStore('card', () => {
 
     return {
         cardId, pageConfig, header, questions, partitions,
-        totalScore, layoutDesc,
+        totalScore, nextStartNum, layoutDesc,
         updatePageConfig, updateHeader, updateStudentInfos,
         addQuestion, updateQuestion, deleteQuestion,
-        loadCard, exportData,
+        loadCard, loadFromApi, exportData,
     }
 })

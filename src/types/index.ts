@@ -56,7 +56,10 @@ export interface BaseQuestion {
     index: number                  // 在题目列表中的顺序（0-based）
     title: string                  // 题目标题富文本 HTML
     richText: RichText[]           // 题目内容富文本块列表
-    totalScore: number             // 该题总分
+    totalScore: number             // 该题总分（对应接口 score 字段）
+    score?: number                 // 兼容接口原始字段
+    isShowScore?: boolean          // 是否显示分数
+    questionInfo?: any[]           // 题目信息（排版用）
 }
 
 // ─── 客观题 ───────────────────────────────────────────────
@@ -164,8 +167,21 @@ export interface Partition {
 // ─── 完整答题卡数据（用于保存/加载） ─────────────────────
 export interface AnswerSheetData {
     id: string | null
+    _id?: string           // 接口返回的原始 ID 字段
     pageConfig: PageConfig
     header: CardHeader
     questions: Question[]
     partitions: Partition[]
+}
+
+// ─── 接口原始数据格式（用于 loadFromApi 适配） ────────────
+export interface ApiAnswerSheetData {
+    _id?: string
+    id?: string
+    pageConfig: Partial<PageConfig>
+    header: Partial<CardHeader>
+    questions: any[]       // 接口返回的原始题目数组（字段可能不完全一致）
+    partitions?: any[]
+    zujuan?: string
+    idToQr?: any
 }

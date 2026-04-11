@@ -29,7 +29,7 @@
       />
     </div>
 
-    <!-- 整体富文本内容区（所有小题在一个富文本里） -->
+    <!-- 整体富文本内容区（所有小题在一个富文本里，可自由编辑） -->
     <div class="question-content-richEditor">
       <RichTitleEditor
         :editor-id="`editor-bfq-content-${question.id}`"
@@ -65,23 +65,52 @@ const qNumList = computed(() => {
   return nums.join(',')
 })
 
-// 把所有小题合并成一个整体富文本内容
-// 格式：每题一行，题号 + 下划线空格
-const contentHtml = computed(() => {
-  if (props.question.richText?.length && props.question.richText[0]?.content) {
-    return props.question.richText[0].content
+/**
+ * 生成填空题内容 HTML
+ * 对齐原始工程 addSolid.js：横线用 <a> 标签 + 下划线样式
+ * 按 blanksPerRow 分行，每行 N 个"题号 + 横线"
+ */
+function buildContentHtml(q: BFQQuestion): string {
+  const perRow = q.blanksPerRow || 4
+  // 展开所有空格
+  const allBlanks: Array<{ qNum: number; blankIdx: number }> = []
+  for (const item of q.items) {
+    for (let b = 0; b < item.vacate; b++) {
+      allBlanks.push({ qNum: item.qNum, blankIdx: b })
+    }
   }
-  // 默认生成：每题一行，题号 + 空格线
-  const lines = props.question.items.map(item => {
-    const blanks = Array(item.vacate).fill('________________').join('　　')
-    return `<p>${item.qNum}.　${blanks}</p>`
-  })
-  return lines.join('')
+
+  // 横线：对齐原始工程 addSolid.js 的 <a> 标签实现
+  // 用 &nbsp; 填充宽度，border-bottom 显示横线
+  const solidLine = `<a style="display:inline-block;min-width:120px;border-bottom:1px solid #333;text-decoration:none;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</a>`
+
+  const rows: string[] = []
+  for (let i = 0; i < allBlanks.length; i += perRow) {
+    const rowItems = allBlanks.slice(i, i + perRow)
+    const cells = rowItems.map(b => {
+      const numStr = b.blankIdx === 0 ? `${b.qNum}.` : ''
+      return `<span style="display:inline-flex;flex:1;align-items:center;gap:4px;padding-right:8px;">${numStr}${solidLine}</span>`
+    })
+    rows.push(`<p style="display:flex;margin:4px 0;">${cells.join('')}</p>`)
+  }
+  return rows.join('')
+}
+
+const contentHtml = computed(() => {
+  const saved = props.question.richText?.[0]?.content
+  // 如果保存的内容包含 bfq-blank 结构，直接用；否则重新生成
+  if (saved && saved.includes('bfq-blank')) {
+    return saved
+  }
+  return buildContentHtml(props.question)
 })
 
-// 内容高度：按题目数量估算
+// 内容高度：按行数估算，每行约 28px（行高 + 间距）
 const contentHeight = computed(() => {
-  return Math.max(60, props.question.items.length * 28)
+  const perRow = props.question.blanksPerRow || 4
+  const totalBlanks = props.question.items.reduce((s, it) => s + it.vacate, 0)
+  const rows = Math.ceil(totalBlanks / perRow)
+  return rows * 28 + 8  // 每行28px + 8px底部间距
 })
 
 // 内容变化时保存到 richText[0]
@@ -139,12 +168,48 @@ function handleDelete() {
   padding: 0;
 }
 
-/* 底部信息 */
+/* 底部信息 - 超出用省略号 */
 .bfq-info {
   font-size: 11px;
   color: #e6a23c;
   text-align: center;
-  padding: 4px 0;
+  padding: 4px 8px;
   border-top: 1px solid #f0f0f0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>
+
+<!-- 全局：填空题内容区的行/格样式（在 TinyMCE iframe 内也生效需通过 content_style） -->
+<style>
+/* 填空题行：flex 布局等宽分列 */
+.bfq-row {
+  display: flex !important;
+  align-items: baseline;
+  margin: 0 0 8px 0 !important;
+  padding: 0 !important;
+}
+.bfq-cell {
+  flex: 1;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+}
+.bfq-num {
+  font-size: 13px;
+  color: #303133;
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-width: 18px;
+}
+.bfq-blank {
+  flex: 1;
+  display: inline-block;
+  border-bottom: 1px solid #333;
+  min-width: 60px;
+  height: 1px;
+  margin-bottom: 3px;
 }
 </style>

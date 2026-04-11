@@ -3,6 +3,7 @@
     <Tinymce
       :model-value="modelValue"
       :height="height || 32"
+      :max-height="maxHeight"
       width="100%"
       @update:model-value="(v) => emit('update:modelValue', v)"
       @focus="isFocused = true"
@@ -19,6 +20,7 @@ defineProps<{
   modelValue: string
   editorId?: string
   height?: number
+  maxHeight?: number
 }>()
 
 const emit = defineEmits<{ (e: 'update:modelValue', v: string): void }>()

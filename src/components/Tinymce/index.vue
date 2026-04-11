@@ -13,6 +13,7 @@ const props = defineProps<{
   height?: number | string
   width?: number | string
   toolbar?: string[]
+  maxHeight?: number   // 有此值时固定高度，不用 autoresize
 }>()
 
 const emit = defineEmits<{
@@ -109,7 +110,6 @@ function initTinymce() {
     branding: false,
     toolbar: props.toolbar?.join(' ') || defaultToolbar,
     toolbar_mode: 'sliding',
-    // autoresize：内容增多时自动撑高
     plugins: 'lists link kityformula-editor autoresize',
     autoresize_bottom_margin: 0,
     resize: true,
@@ -123,6 +123,11 @@ function initTinymce() {
         color: #303133;
       }
       p { margin: 0; }
+      /* 填空题行布局 */
+      p.bfq-row { display: flex; align-items: center; margin-bottom: 8px; gap: 0; }
+      span.bfq-cell { flex: 1; display: inline-flex; align-items: center; gap: 4px; padding-right: 16px; min-width: 0; }
+      span.bfq-num { font-size: 13px; white-space: nowrap; flex-shrink: 0; min-width: 18px; }
+      span.bfq-blank { flex: 1; display: inline-block; border-bottom: 1px solid #333; min-width: 40px; height: 16px; vertical-align: middle; }
     `,
     setup: (editor: any) => {
       editor.on('init', () => {

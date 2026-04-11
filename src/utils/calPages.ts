@@ -260,7 +260,11 @@ export function calPages(
             case 'BFQ': {
                 const bfq = q as BFQQuestion
                 const th = titleH(bfq.title)
-                const h = th + bfq.items.length * LINE_H * 1.5 + Q_INTERVAL
+                // 按实际行数计算高度：总空格数 / 每行空格数，每行约 10mm
+                const totalBlanks = bfq.items.reduce((s, it) => s + (it.vacate || 1), 0)
+                const perRow = bfq.blanksPerRow || 4
+                const rows = Math.ceil(totalBlanks / perRow)
+                const h = th + rows * 10 + Q_INTERVAL
                 if (h > surplusHeight) newPage()
                 currentSlots.push({ questionId: q.id, type: 'BFQ', segIndex: 0, isFirst: true })
                 surplusHeight -= Math.min(h, surplusHeight)

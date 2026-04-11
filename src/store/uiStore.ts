@@ -7,8 +7,9 @@ export type ModalType = 'layout' | 'otq' | 'bfq' | 'saq' | 'cpq' | 'ecpq' | 'opq
 
 export interface ModalPayload {
     type: ModalType
-    editId?: string       // 编辑时传入题目 id
+    editId?: string
     questionType?: QuestionTypeValue
+    nextStartNum?: number   // 新增题目时的默认起始题号
 }
 
 export const useUiStore = defineStore('ui', () => {
