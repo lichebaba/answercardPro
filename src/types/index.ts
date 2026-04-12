@@ -2,10 +2,16 @@ import type { QuestionTypeValue } from '@/constants/questionTypes'
 import type { PageSizeValue } from '@/constants/cardStyle'
 
 // ─── 富文本 ───────────────────────────────────────────────
+export interface RichTextLine {
+    content: string   // 行 HTML
+    pHeight: number   // 行高 mm（对齐原始工程 pHeight）
+}
+
 export interface RichText {
     key: string
-    content: string      // HTML 字符串（Quill delta 或 innerHTML）
-    height: number       // 渲染高度 mm
+    content: string           // 完整 HTML 字符串
+    height: number            // 总高度 mm
+    richTextContent?: RichTextLine[]  // 行结构，失焦后填充，供分页计算
 }
 
 // ─── 页面配置 ─────────────────────────────────────────────

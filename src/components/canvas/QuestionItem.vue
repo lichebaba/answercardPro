@@ -106,7 +106,8 @@ import type { Question, BFQQuestion, SAQQuestion, OTQQuestion } from '@/types'
 
 const props = defineProps<{
   question: Question
-  otqPageOverride?: import('@/utils/otqLayout').OTQPage  // CardCanvas 传入指定分页
+  otqPageOverride?: import('@/utils/otqLayout').OTQPage
+  slotInfo?: import('@/utils/calPages').QuestionSlot  // 分页信息
 }>()
 const uiStore = useUiStore()
 const cardStore = useCardStore()

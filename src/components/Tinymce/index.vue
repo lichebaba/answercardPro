@@ -19,13 +19,14 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update:modelValue', v: string): void
   (e: 'blur', v: string): void
+  (e: 'blur:structured', content: string, lines: Array<{ content: string; pHeight: number }>): void
   (e: 'focus'): void
 }>()
 
 const tinymceId = ref(`tinymce-${nanoid(8)}`)
 const inputChange = ref(false)
 
-const defaultToolbar = 'fontsize forecolor | bold italic underline | alignleft aligncenter alignright | subscript superscript | kityformula-editor | undo redo removeformat'
+const defaultToolbar = 'fontsize forecolor | bold italic underline | alignleft aligncenter alignright | subscript superscript | kityformula-editor | solid dotted toggle_line | ptag | undo redo removeformat'
 
 onMounted(() => { initTinymce() })
 onBeforeUnmount(() => { destroyTinymce() })
@@ -36,6 +37,32 @@ watch(() => props.modelValue, (v) => {
     if (editor && v !== editor.getContent()) editor.setContent(v || '')
   }
 })
+
+/**
+ * 提取编辑器内容的行结构
+ * 对齐原始工程 richTextContent[]：每行 { content, pHeight }
+ * pHeight = offsetHeight / 96 * 25.4 (px → mm)
+ */
+function extractLines(editor: any): Array<{ content: string; pHeight: number }> {
+  const body = editor.getBody()
+  if (!body) return []
+  const paras = body.querySelectorAll('p, div:not([class])')
+  const PX_TO_MM = 25.4 / 96
+  const LINE_H_MM = 9  // 默认行高 9mm，对齐 CardStyle.Line_Height
+  const lines: Array<{ content: string; pHeight: number }> = []
+  paras.forEach((p: HTMLElement) => {
+    const h = p.offsetHeight
+    const pHeight = h > 0 ? Math.round(h * PX_TO_MM * 10) / 10 : LINE_H_MM
+    lines.push({ content: p.outerHTML, pHeight })
+  })
+  // 如果没有 p 标签，把整体内容作为一行
+  if (!lines.length) {
+    const h = body.scrollHeight
+    const pHeight = h > 0 ? Math.round(h * PX_TO_MM * 10) / 10 : LINE_H_MM
+    lines.push({ content: body.innerHTML, pHeight })
+  }
+  return lines
+}
 
 function getToolbarEl(editor: any): HTMLElement | null {
   return editor.getContainer()?.querySelector<HTMLElement>('.tox-editor-header') ?? null
@@ -118,20 +145,72 @@ function initTinymce() {
       body {
         font-family: 'Microsoft YaHei', sans-serif;
         font-size: 13px;
-        margin: 2px 6px;
-        line-height: 1.5;
+        margin: 4px 8px;
+        line-height: 1.6;
         color: #303133;
       }
-      p { margin: 0; }
-      /* 填空题行布局 */
-      p.bfq-row { display: flex; align-items: center; margin-bottom: 8px; gap: 0; }
-      span.bfq-cell { flex: 1; display: inline-flex; align-items: center; gap: 4px; padding-right: 16px; min-width: 0; }
-      span.bfq-num { font-size: 13px; white-space: nowrap; flex-shrink: 0; min-width: 18px; }
-      span.bfq-blank { flex: 1; display: inline-block; border-bottom: 1px solid #333; min-width: 40px; height: 16px; vertical-align: middle; }
+      p { margin: 0 0 2px 0; }
+      a { text-decoration: none; color: inherit; }
+      /* 填空题横线 */
+      a[style*="border-bottom"] { display: inline-block; vertical-align: bottom; }
+      /* 填空题行 table 布局 */
+      p[style*="display:table"] { width: 100%; }
+      span[style*="display:table-cell"] { vertical-align: bottom; }
     `,
     setup: (editor: any) => {
       editor.on('init', () => {
         hideToolbar(editor)
+      })
+
+      // ── 插入实线（对齐原始工程 addSolid.js）──────────────
+      editor.ui.registry.addButton('solid', {
+        tooltip: '插入实线',
+        icon: 'underline',
+        onAction: () => {
+          // 插入一段带 border-bottom 的 <a> 标签作为横线
+          const line = `<a style="display:inline-block;min-width:80px;border-bottom:1px solid #333;text-decoration:none;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</a>&nbsp;`
+          editor.insertContent(line)
+        },
+      })
+
+      // ── 插入虚线 ──────────────────────────────────────────
+      editor.ui.registry.addButton('dotted', {
+        tooltip: '插入虚线',
+        icon: 'strike-through',
+        onAction: () => {
+          const line = `<a style="display:inline-block;min-width:80px;border-bottom:1px dashed #888;text-decoration:none;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</a>&nbsp;`
+          editor.insertContent(line)
+        },
+      })
+
+      // ── 虚实线切换（对齐原始工程 changeSolid.js）─────────
+      editor.ui.registry.addButton('toggle_line', {
+        tooltip: '虚实线切换',
+        text: '⇌',
+        onAction: () => {
+          // 找到编辑区内所有 <a> 横线，切换 border-style
+          const body = editor.getBody()
+          const links = body.querySelectorAll('a[style*="border-bottom"]')
+          if (!links.length) return
+          // 判断当前是否有虚线
+          const hasDashed = Array.from(links).some(
+            (a: any) => a.style.borderBottomStyle === 'dashed'
+          )
+          links.forEach((a: any) => {
+            a.style.borderBottomStyle = hasDashed ? 'solid' : 'dashed'
+            a.style.borderBottomColor = hasDashed ? '#333' : '#888'
+          })
+          editor.fire('Change')
+        },
+      })
+
+      // ── [P] 插入段落标记 ──────────────────────────────────
+      editor.ui.registry.addButton('ptag', {
+        tooltip: '插入段落',
+        text: '[P]',
+        onAction: () => {
+          editor.insertContent('<span style="font-size:13px;">[P]</span>')
+        },
       })
     },
     init_instance_callback: (editor: any) => {
@@ -151,7 +230,10 @@ function initTinymce() {
             inputChange.value = false
             hideToolbar(editor)
             window.removeEventListener('scroll', () => updateToolbarPos(editor), true)
-            emit('blur', editor.getContent())
+            const content = editor.getContent()
+            const lines = extractLines(editor)
+            emit('blur', content)
+            emit('blur:structured', content, lines)
           }
         }, 150)
       })

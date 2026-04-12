@@ -41,6 +41,8 @@ export interface QuestionSlot {
     saqItemRange?: { start: number; end: number }
     startRow?: number
     rowCount?: number
+    // BFQ 富文本行范围（按 richTextContent 逐行拆分）
+    bfqLineRange?: { start: number; end: number }
     segIndex: number
     isFirst: boolean
 }
@@ -256,18 +258,68 @@ export function calPages(
                 break
             }
 
-            // ── 填空题 ────────────────────────────────────────────
+            // ── 填空题：按 richTextContent 逐行拆分（对齐原始工程）──
             case 'BFQ': {
                 const bfq = q as BFQQuestion
                 const th = titleH(bfq.title)
-                // 按实际行数计算高度：总空格数 / 每行空格数，每行约 10mm
-                const totalBlanks = bfq.items.reduce((s, it) => s + (it.vacate || 1), 0)
-                const perRow = bfq.blanksPerRow || 4
-                const rows = Math.ceil(totalBlanks / perRow)
-                const h = th + rows * 10 + Q_INTERVAL
-                if (h > surplusHeight) newPage()
-                currentSlots.push({ questionId: q.id, type: 'BFQ', segIndex: 0, isFirst: true })
-                surplusHeight -= Math.min(h, surplusHeight)
+                const PADDING_TOP = 2  // 对齐原始工程 HEIGHT.paddingTopHeight
+
+                // 获取行结构（失焦后存入的 richTextContent）
+                const lines = bfq.richText?.[0]?.richTextContent
+
+                if (!lines?.length) {
+                    // 没有行结构时，按估算高度整体处理
+                    const totalBlanks = bfq.items.reduce((s, it) => s + (it.vacate || 1), 0)
+                    const perRow = bfq.blanksPerRow || 4
+                    const rows = Math.ceil(totalBlanks / perRow)
+                    const h = th + rows * LINE_H + PADDING_TOP + Q_INTERVAL
+                    if (h > surplusHeight) newPage()
+                    currentSlots.push({ questionId: q.id, type: 'BFQ', segIndex: 0, isFirst: true })
+                    surplusHeight -= Math.min(h, surplusHeight)
+                    break
+                }
+
+                // 有行结构：逐行拆分（对齐原始工程 RichTextHelper.page()）
+                let segIndex = 0
+                let segStart = 0
+                let usedH = th + PADDING_TOP  // 第一片段包含标题
+
+                // 检查首行是否放得下
+                if (usedH + (lines[0]?.pHeight ?? LINE_H) > surplusHeight) {
+                    newPage()
+                    usedH = PADDING_TOP
+                }
+
+                for (let i = 0; i < lines.length; i++) {
+                    const lineH = lines[i].pHeight ?? LINE_H
+
+                    if (usedH + lineH > surplusHeight) {
+                        // 当前页放不下，保存当前片段
+                        currentSlots.push({
+                            questionId: q.id, type: 'BFQ',
+                            bfqLineRange: { start: segStart, end: i - 1 },
+                            segIndex, isFirst: segIndex === 0,
+                        })
+                        surplusHeight -= usedH
+                        newPage()
+                        segStart = i
+                        segIndex++
+                        usedH = PADDING_TOP
+                    }
+                    usedH += lineH
+                }
+
+                // 最后一段
+                if (usedH > surplusHeight) {
+                    newPage()
+                    usedH = PADDING_TOP + lines.slice(segStart).reduce((s, l) => s + (l.pHeight ?? LINE_H), 0)
+                }
+                currentSlots.push({
+                    questionId: q.id, type: 'BFQ',
+                    bfqLineRange: { start: segStart, end: lines.length - 1 },
+                    segIndex, isFirst: segIndex === 0,
+                })
+                surplusHeight -= usedH
                 break
             }
 

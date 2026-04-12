@@ -6,6 +6,7 @@
       :max-height="maxHeight"
       width="100%"
       @update:model-value="(v) => emit('update:modelValue', v)"
+      @blur:structured="(c, l) => emit('blur:structured', c, l)"
       @focus="isFocused = true"
       @blur="isFocused = false"
     />
@@ -23,7 +24,11 @@ defineProps<{
   maxHeight?: number
 }>()
 
-const emit = defineEmits<{ (e: 'update:modelValue', v: string): void }>()
+const emit = defineEmits<{
+  (e: 'update:modelValue', v: string): void
+  (e: 'blur:structured', content: string, lines: Array<{ content: string; pHeight: number }>): void
+}>()
+
 const isFocused = ref(false)
 </script>
 

@@ -50,7 +50,16 @@
             <!-- 其他题型 -->
             <template v-else-if="slot.isFirst && slot.type !== 'OTQ'">
               <li class="list-group-item">
-                <QuestionItem :question="getQuestion(slot.questionId)!" />
+                <QuestionItem :question="getQuestion(slot.questionId)!" :slot-info="slot" />
+              </li>
+            </template>
+            <!-- BFQ 续页片段：只渲染对应行范围 -->
+            <template v-else-if="!slot.isFirst && slot.type === 'BFQ' && slot.bfqLineRange">
+              <li class="list-group-item">
+                <BFQPageSlice
+                  :question="getQuestion(slot.questionId) as any"
+                  :line-range="slot.bfqLineRange"
+                />
               </li>
             </template>
           </template>
@@ -70,7 +79,8 @@ import PageView from './PageView.vue'
 import CardHeader from './CardHeader.vue'
 import QuestionItem from './QuestionItem.vue'
 import SvgOTQ from '@/components/svg/SvgOTQ.vue'
-import type { Question } from '@/types'
+import BFQPageSlice from './BFQPageSlice.vue'
+import type { Question, BFQQuestion } from '@/types'
 
 const cardStore = useCardStore()
 const uiStore = useUiStore()
