@@ -192,6 +192,10 @@ function handleSubmit() {
   const defaultTitle = `<p>${form.questionName}（${totalScore}分）</p>`
   const editId = uiStore.modal.editId
 
+  // 生成初始 richText，带行结构（richTextContent），对齐原始工程 getBFQItem
+  // 每行 pHeight 固定 9mm（CardStyle.Line_Height），图片/表格由用户编辑后实测更新
+  const richText = buildInitialRichText(items, form.blanksPerRow, form.showScore)
+
   const data: Partial<BFQQuestion> = {
     bfqType: form.bfqType,
     startNum: items[0]?.qNum ?? 1,
@@ -204,6 +208,7 @@ function handleSubmit() {
     segments: form.segments.map(s => ({ ...s })),
     items,
     totalScore,
+    richText,
   }
 
   if (editId) {
@@ -221,6 +226,48 @@ function handleSubmit() {
   }
 
   visible.value = false
+}
+
+/**
+ * 生成填空题初始 richText，带完整行结构
+ * 对齐原始工程 getBFQItem：每行一个 <p>，pHeight 固定 9mm
+ */
+function buildInitialRichText(
+  items: BFQItem[],
+  blanksPerRow: number,
+  showScore: boolean
+): import('@/types').RichText[] {
+  const LINE_H = 9  // mm，对齐 CardStyle.Line_Height
+  const PADDING_TOP = 2  // mm
+
+  const solidLine = `<a style="border-bottom:1px solid #333;text-decoration:none;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</a>`
+  const colGap = `&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`
+
+  const allBlanks: Array<{ qNum: number; blankIdx: number; score: number }> = []
+  for (const item of items) {
+    for (let b = 0; b < item.vacate; b++) {
+      allBlanks.push({ qNum: item.qNum, blankIdx: b, score: item.score })
+    }
+  }
+
+  const richTextContent: Array<{ content: string; pHeight: number }> = []
+  for (let i = 0; i < allBlanks.length; i += blanksPerRow) {
+    const rowBlanks = allBlanks.slice(i, i + blanksPerRow)
+    let line = ''
+    rowBlanks.forEach((blank, idx) => {
+      const numStr = blank.blankIdx === 0
+        ? `${blank.qNum}${showScore ? `(${blank.score}分)` : ''}.`
+        : ''
+      line += numStr + solidLine
+      if (idx < rowBlanks.length - 1) line += colGap
+    })
+    richTextContent.push({ content: `<p>${line}</p>`, pHeight: LINE_H })
+  }
+
+  const content = richTextContent.map(l => l.content).join('')
+  const height = richTextContent.length * LINE_H + PADDING_TOP
+
+  return [{ key: '0_0', content, height, richTextContent, fullRichTextContent: richTextContent }]
 }
 </script>
 

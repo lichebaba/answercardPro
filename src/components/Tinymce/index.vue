@@ -13,7 +13,8 @@ const props = defineProps<{
   height?: number | string
   width?: number | string
   toolbar?: string[]
-  maxHeight?: number   // 有此值时固定高度，不用 autoresize
+  maxHeight?: number
+  fixedHeight?: boolean  // 固定高度，禁用 autoresize，避免撑大页面
 }>()
 
 const emit = defineEmits<{
@@ -21,6 +22,7 @@ const emit = defineEmits<{
   (e: 'blur', v: string): void
   (e: 'blur:structured', content: string, lines: Array<{ content: string; pHeight: number }>): void
   (e: 'focus'): void
+  (e: 'height:measured', heightMm: number): void
 }>()
 
 const tinymceId = ref(`tinymce-${nanoid(8)}`)
@@ -129,7 +131,7 @@ function initTinymce() {
     base_url: '/tinymce',
     language: 'zh_CN',
     language_url: '/tinymce/langs/zh_CN.js',
-    // 最小高度，内容自动撑高
+    // 最小高度，内容自动撑高；fixedHeight 时固定高度不用 autoresize
     min_height: props.height ?? 36,
     width: '100%',
     menubar: false,
@@ -137,9 +139,10 @@ function initTinymce() {
     branding: false,
     toolbar: props.toolbar?.join(' ') || defaultToolbar,
     toolbar_mode: 'sliding',
+    // 始终用 autoresize，让内容自动撑高
     plugins: 'lists link kityformula-editor autoresize',
     autoresize_bottom_margin: 0,
-    resize: true,
+    resize: !props.fixedHeight,  // fixedHeight 时不显示拖拉手柄
     convert_urls: false,
     content_style: `
       body {
@@ -240,6 +243,18 @@ function initTinymce() {
 
       editor.on('NodeChange Change KeyUp SetContent', () => {
         emit('update:modelValue', editor.getContent())
+      })
+
+      // 内容变化后延迟测量实际高度，上报给父组件
+      editor.on('NodeChange Change KeyUp', () => {
+        setTimeout(() => {
+          const body = editor.getBody()
+          if (body) {
+            const pxH = body.scrollHeight
+            const mmH = Math.round(pxH * 25.4 / 96 * 10) / 10
+            emit('height:measured', mmH)
+          }
+        }, 100)
       })
     },
   })

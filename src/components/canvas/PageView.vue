@@ -37,10 +37,17 @@ defineProps<{
 </script>
 
 <style scoped>
-/* A4：794px × 1123px（96dpi） */
+/*
+  页面尺寸对齐原始工程 displayDpi=100：
+    296mm / 25.4 * 100 = 1165px  (页面总高)
+    210mm / 25.4 * 100 = 827px   (A4宽，实际用 pageWidth mm 计算)
+  这里用 mm 单位直接写，浏览器按 96dpi 渲染，
+  但 calPages 用 displayDpi=100 计算，两者通过 mm 单位对齐。
+*/
 .page-view {
-  width: 794px;
-  min-height: 1123px;
+  /* 296mm × 210mm，对齐原始工程 A4Paper.height=296 */
+  width: 210mm;
+  height: 296mm;
   background: white;
   box-shadow: 0 2px 12px rgba(0,0,0,0.15);
   position: relative;
@@ -48,13 +55,15 @@ defineProps<{
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 .page-view.red-card { outline: 2px solid #f00; }
 
 .seal-line {
   position: absolute;
   left: 0; top: 0; bottom: 0;
-  width: 28px;
+  /* 22mm 密封线宽，对齐 CardStyle.SecretWidth */
+  width: 22mm;
   border-right: 2px dashed #999;
   display: flex;
   align-items: center;
@@ -73,19 +82,26 @@ defineProps<{
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 20px;
+  /* Page_Header_Height=20mm 上边距，左右边距由 pageConfig.marginLeft 决定，这里用 15mm */
+  padding: 20mm 15mm 0 15mm;
+  box-sizing: border-box;
 }
-.page-inner.has-seal { padding-left: 48px; }
+.page-inner.has-seal { padding-left: 37mm; /* 22mm seal + 15mm margin */ }
 
-.page-body { flex: 1; }
+.page-body {
+  flex: 1;
+  overflow: hidden;  /* 内容区裁剪，不撑大页面 */
+  min-height: 0;     /* flex 子元素需要此属性才能正确裁剪 */
+}
 
+/* 页脚：Page_Footer_Height=25mm，对齐原始工程 */
 .page-footer {
-  height: 25px;
+  height: 25mm;
   display: flex;
   align-items: center;
   justify-content: center;
   border-top: 1px solid #e4e7ed;
-  margin-top: 8px;
+  flex-shrink: 0;
 }
 .footer-text {
   font-size: 12px;
@@ -95,7 +111,7 @@ defineProps<{
 @media print {
   .page-view {
     width: 210mm;
-    min-height: 297mm;
+    height: 296mm;
     box-shadow: none;
     page-break-after: always;
   }

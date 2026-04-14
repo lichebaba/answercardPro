@@ -50,14 +50,17 @@
             <!-- 其他题型 -->
             <template v-else-if="slot.isFirst && slot.type !== 'OTQ'">
               <li class="list-group-item">
-                <QuestionItem :question="getQuestion(slot.questionId)!" :slot-info="slot" />
+                <QuestionItem
+                  :question="getQuestion(slot.questionId)!"
+                  :slot-info="slot"
+                />
               </li>
-            </template>
-            <!-- BFQ 续页片段：只渲染对应行范围 -->
-            <template v-else-if="!slot.isFirst && slot.type === 'BFQ' && slot.bfqLineRange">
+            </template>            <!-- BFQ 续页片段：直接从 fullRichTextContent 按行范围切片渲染，无需写回 store -->
+            <template v-else-if="!slot.isFirst && slot.type === 'BFQ' && slot.bfqRichTextIndex !== undefined">
               <li class="list-group-item">
                 <BFQPageSlice
                   :question="getQuestion(slot.questionId) as any"
+                  :rich-text-index="slot.bfqRichTextIndex"
                   :line-range="slot.bfqLineRange"
                 />
               </li>
@@ -80,19 +83,18 @@ import CardHeader from './CardHeader.vue'
 import QuestionItem from './QuestionItem.vue'
 import SvgOTQ from '@/components/svg/SvgOTQ.vue'
 import BFQPageSlice from './BFQPageSlice.vue'
-import type { Question, BFQQuestion } from '@/types'
+import type { Question } from '@/types'
 
 const cardStore = useCardStore()
 const uiStore = useUiStore()
 
-// 单栏可用宽度 mm
 const svgWidth = computed(() => {
   const { pageWidth, marginLeft, marginRight } = cardStore.pageConfig
   return pageWidth > 0 ? pageWidth : (210 - marginLeft - marginRight)
 })
 
-// 全局排版：计算所有页面
-const pages = computed(() => {
+// 全局排版：返回 { pages, bfqUpdates }
+const layoutResult = computed(() => {
   const { pageWidth, pageHeight, blockCount, marginLeft, marginRight } = cardStore.pageConfig
   const w = pageWidth > 0 ? pageWidth : (210 - marginLeft - marginRight)
   const h = pageHeight > 0 ? pageHeight : 297
@@ -100,6 +102,8 @@ const pages = computed(() => {
     verticalOTQ: cardStore.pageConfig.arrayType_OTQ === 1,
   })
 })
+
+const pages = computed(() => layoutResult.value.pages)
 
 function getQuestion(id: string): Question | undefined {
   return cardStore.questions.find(q => q.id === id)

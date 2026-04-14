@@ -4,9 +4,11 @@
       :model-value="modelValue"
       :height="height || 32"
       :max-height="maxHeight"
+      :fixed-height="fixedHeight"
       width="100%"
       @update:model-value="(v) => emit('update:modelValue', v)"
       @blur:structured="(c, l) => emit('blur:structured', c, l)"
+      @height:measured="(h) => emit('height:measured', h)"
       @focus="isFocused = true"
       @blur="isFocused = false"
     />
@@ -22,11 +24,13 @@ defineProps<{
   editorId?: string
   height?: number
   maxHeight?: number
+  fixedHeight?: boolean  // 固定高度，禁用 autoresize
 }>()
 
 const emit = defineEmits<{
   (e: 'update:modelValue', v: string): void
   (e: 'blur:structured', content: string, lines: Array<{ content: string; pHeight: number }>): void
+  (e: 'height:measured', heightMm: number): void
 }>()
 
 const isFocused = ref(false)

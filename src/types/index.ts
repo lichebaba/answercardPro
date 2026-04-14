@@ -9,9 +9,11 @@ export interface RichTextLine {
 
 export interface RichText {
     key: string
-    content: string           // 完整 HTML 字符串
-    height: number            // 总高度 mm
-    richTextContent?: RichTextLine[]  // 行结构，失焦后填充，供分页计算
+    content: string
+    height: number
+    richTextContent?: RichTextLine[]
+    fullRichTextContent?: RichTextLine[]  // 完整行数组（仅 richText[0] 使用），供 calPages 切割
+    avgLineH?: number
 }
 
 // ─── 页面配置 ─────────────────────────────────────────────

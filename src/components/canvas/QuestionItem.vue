@@ -5,7 +5,7 @@
     @click.stop="uiStore.selectQuestion(question.id)"
   >
     <div class="question-content">
-      <!-- 客观题：富文本标题（Quill）+ SVG OMR -->
+      <!-- 客观题：富文本标题+ SVG OMR -->
       <template v-if="question.type === 'OTQ'">
         <RichTitleEditor
           :editor-id="`editor-${question.id}`"
@@ -43,7 +43,12 @@
 
       <!-- 填空题 -->
       <template v-else-if="question.type === 'BFQ'">
-        <BFQItem :question="(question as BFQQuestion)" />
+        <BFQItem
+          :question="(question as BFQQuestion)"
+          :rich-text-index="props.slotInfo?.bfqRichTextIndex ?? 0"
+          :line-range="props.slotInfo?.bfqLineRange"
+          :is-first="true"
+        />
       </template>
 
       <!-- 解答题 -->
@@ -120,11 +125,10 @@ const svgWidth = computed(() => {
   return pageWidth > 0 ? pageWidth : (210 - marginLeft - marginRight)
 })
 
-// 编排区页面可用高度（mm）
+// 编排区页面可用高度（mm）— 对齐 calPages firstPageH
 const canvasPageH = computed(() => {
-  const { pageHeight } = cardStore.pageConfig
-  const h = pageHeight > 0 ? pageHeight : 297
-  return h - 76 - 25 - 20
+  // firstPageH = 296 - 76 - 20 - 25 = 175mm
+  return 296 - 76 - 20 - 25  // 175mm
 })
 
 // 客观题分页布局（若外部传入 override 则只渲染那一页）

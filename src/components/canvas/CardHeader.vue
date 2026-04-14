@@ -114,9 +114,16 @@ function onTitleBlur() {
 </script>
 
 <style scoped>
+/* 固定高度 76mm，对齐原始工程 CardStyle.Header_Height_S1=76 */
 .card-header {
   border: 1px solid #333;
   margin-bottom: 0;
+  height: 76mm;
+  box-sizing: border-box;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
 }
 
 /* 标题行 */
@@ -166,7 +173,9 @@ function onTitleBlur() {
 /* 注意事项 + 条形码 两栏 */
 .header-bottom {
   display: flex;
-  min-height: 160px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
 /* 左：注意事项 */

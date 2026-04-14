@@ -39,10 +39,10 @@
 </template>
 
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
 import SettingsPanel from '@/components/SettingsPanel.vue'
 import CardCanvas from '@/components/canvas/CardCanvas.vue'
 import LayoutSidebar from '@/components/canvas/LayoutSidebar.vue'
+import RichToolbar from '@/components/canvas/RichToolbar.vue'
 import LayoutModal from '@/components/modals/LayoutModal.vue'
 import OTQModal from '@/components/modals/OTQModal.vue'
 import BFQModal from '@/components/modals/BFQModal.vue'
